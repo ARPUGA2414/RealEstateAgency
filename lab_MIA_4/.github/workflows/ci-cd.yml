@@ -1,0 +1,81 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  API_PROJECT: RealEstateAgency/RealEstateAgency.csproj
+  UNIT_TESTS: RealEstateAgency.UnitTests/RealEstateAgency.UnitTests.csproj
+  INTEGRATION_TESTS: RealEstateAgency.IntegrationTests/RealEstateAgency.IntegrationTests.csproj
+
+jobs:
+  # ---------- CI: збірка та юніт-тести (блокують розгортання) ----------
+  build-and-test:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore ${{ env.UNIT_TESTS }}
+
+      - name: Build
+        run: dotnet build ${{ env.UNIT_TESTS }} -c Release --no-restore
+
+      - name: Unit tests
+        run: >
+          dotnet test ${{ env.UNIT_TESTS }} -c Release --no-build
+          --logger "trx;LogFileName=unit-tests.trx"
+          --results-directory ./TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: TestResults/*.trx
+
+  # ---------- Інтеграційні тести (інформаційні, не блокують розгортання) ----------
+  integration-tests:
+    name: Integration tests (Mongo2Go)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Integration tests
+        run: dotnet test ${{ env.INTEGRATION_TESTS }} -c Release
+
+  # ---------- CD: розгортання на Railway ----------
+  deploy:
+    name: Deploy to Railway
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      SVC_ID: realestate-api
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy
+        run: railway up --service=${{ env.SVC_ID }}
