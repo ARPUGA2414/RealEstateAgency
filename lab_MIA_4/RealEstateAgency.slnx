@@ -1,5 +1,4 @@
 <Solution>
-  <Project Path="../RealEstateAgency.IntegrationTests/RealEstateAgency.IntegrationTests.csproj" />
-  <Project Path="../RealEstateAgency.UnitTests/RealEstateAgency.UnitTests.csproj" />
   <Project Path="RealEstateAgency.csproj" />
+  <Project Path="RealEstateAgency.UnitTests/RealEstateAgency.UnitTests.csproj" />
 </Solution>

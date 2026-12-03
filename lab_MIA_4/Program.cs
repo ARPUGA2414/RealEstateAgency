@@ -55,7 +55,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 
 // AutoMapper (профіль мапінгу DTO <-> документи)
-builder.Services.AddAutoMapper(typeof(MappingProfile));
+builder.Services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfile>());
 
 // FluentValidation: усі валідатори зі збірки
 builder.Services.AddValidatorsFromAssemblyContaining<SaveListingDtoValidator>();
